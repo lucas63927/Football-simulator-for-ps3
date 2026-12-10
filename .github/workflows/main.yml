@@ -1,0 +1,50 @@
+name: Build PS3 PKG
+
+on:
+  push:
+  workflow_dispatch:
+
+env:
+  PS3DEV: /usr/local/ps3dev
+  PSL1GHT: /usr/local/ps3dev
+  PATH_EXTRA: /usr/local/ps3dev/bin:/usr/local/ps3dev/ppu/bin:/usr/local/ps3dev/spu/bin
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencias do toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake bison flex gcc libelf-dev make \
+            texinfo libncurses5-dev patch python-is-python3 subversion wget zlib1g-dev \
+            libtool libtool-bin libgmp3-dev pkg-config git bzip2 xz-utils
+
+      - name: Cache do toolchain PS3
+        id: cache-ps3
+        uses: actions/cache@v4
+        with:
+          path: /usr/local/ps3dev
+          key: ps3dev-${{ runner.os }}-v1
+
+      - name: Compilar toolchain
+        if: steps.cache-ps3.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p $PS3DEV && sudo chown -R $USER $PS3DEV
+          git clone https://github.com/ps3dev/ps3toolchain.git
+          cd ps3toolchain
+          export PATH=$PATH:$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin
+          ./toolchain.sh
+
+      - name: Compilar o jogo e gerar o pkg
+        run: |
+          export PATH=$PATH:$PATH_EXTRA
+          make pkg
+
+      - name: Publicar o pkg
+        uses: actions/upload-artifact@v4
+        with:
+          name: FootballSimulator2027-pkg
+          path: "*.pkg"
