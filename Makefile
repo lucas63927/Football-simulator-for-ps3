@@ -8,6 +8,7 @@ $(error "Defina PSL1GHT. Ex.: export PSL1GHT=/usr/local/ps3dev")
 endif
 
 include $(PSL1GHT)/ppu_rules
+export LD := $(CC)
 
 TARGET   := FootballSimulator2027
 BUILD    := build
